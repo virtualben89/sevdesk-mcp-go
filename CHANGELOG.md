@@ -6,6 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+Dependency update of the container image and binaries. No code changes, no configuration changes, no breaking changes.
+
+### Security
+- **Go 1.27.4 -> 1.27.5** (build image `golang:1.27-alpine` re-pinned from `sha256:70bd7dde...` to `sha256:116c17d8...`). `go.mod` toolchain line `go1.27.5`.
+  The binary is statically linked, so this updates the Go runtime and standard library inside the image and the release binaries.
+  `govulncheck` reported these standard library vulnerabilities on a reachable code path with Go 1.27.4; all are fixed in 1.27.5:
+  - [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038): excessive memory consumption from unused JSON errors in decoding (`encoding/json`).
+  - [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049): HTTPS proxy HTTP/2 connection pooled under target authority (`net/http`).
+  - [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051): excessive CPU consumption in IDNA processing (`net/http`).
+  - [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052): excessive CPU usage in ReverseProxy when forwarding many trailers (`net/http/httputil`; flagged via the shared HTTP/2 code in `net/http`).
+  Not reachable, fixed anyway: [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037) (media type parsing), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039) (`mime/multipart`).
+  With Go 1.27.5, `govulncheck` reports no vulnerabilities.
+
+### Changed
+- **MCP Go SDK v1.8.0 -> v1.9.1** (behaviour visible to clients, no configuration change):
+  - standard JSON-RPC error codes: `-32603` for internal errors (was `0`), `-32600` for requests before `initialize`;
+  - exact JSON number handling during schema validation (no `float64` rounding of large integers);
+  - idle Streamable HTTP response streams send a keep-alive comment every 30 s, so reverse proxies no longer drop slow calls;
+  - hardened stdio transport (message size limit holds across read boundaries).
+  - v1.9.1 fixes a regression of v1.9.0: integer tool arguments written as `3.0` or `1e2` failed to unmarshal (e.g. `limit: 5.0` from some clients).
+- **github.com/google/jsonschema-go v0.4.3 -> v0.4.4**: fails on schema reference cycles instead of overflowing the stack, classifies `json.Number` values correctly.
+- `golang.org/x/sys` v0.50.0 -> v0.51.0 (indirect).
+
+### Verification
+- unit (`-race`, incl. the Streamable/SSE token tests), vet, staticcheck, govulncheck, container smoke test, live read-only smoke against the sevDesk trial account (same result as 0.1.0).
+
 ## [0.1.0] - 2026-11-24
 
 ### Added
@@ -47,5 +75,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   limiters are evicted least-recently-used instead of being reset wholesale; the upload path is checked for a
   regular file before it is opened; `MaxHeaderBytes` 64 KiB; `.gitignore` covers `secrets/`.
 
-[Unreleased]: https://github.com/virtualben89/sevdesk-mcp-go/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/virtualben89/sevdesk-mcp-go/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/virtualben89/sevdesk-mcp-go/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/virtualben89/sevdesk-mcp-go/releases/tag/v0.1.0
